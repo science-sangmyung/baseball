@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>숫자야구</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#dceef7;
+    --bg2:#b7d9ea;
+    --field:#2e8b57;
+    --field-dark:#1f6b41;
+    --panel:#ffffff;
+    --panel2:#f2f7fa;
+    --ink:#10243a;
+    --muted:#5b7186;
+    --line:#c9dbe6;
+    --navy:#123a63;
+    --red:#d93b3b;
+    --orange:#f07d1a;
+    --green:#1f9d63;
+    --blue:#2276c9;
+    --gold:#f5b921;
+    --slot:#eef5f9;
+    --shadow:0 18px 45px rgba(16,52,84,.18);
+    --btn-shadow:0 5px 0 rgba(16,52,84,.22);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#071626;
+      --bg2:#0b2740;
+      --field:#145c37;
+      --field-dark:#0d4428;
+      --panel:#102a42;
+      --panel2:#0c2236;
+      --ink:#eef6fc;
+      --muted:#a9bfd1;
+      --line:#274a66;
+      --navy:#0a1f34;
+      --slot:#0a2036;
+      --shadow:0 18px 45px rgba(0,0,0,.45);
+      --btn-shadow:0 5px 0 rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 50% -180px, rgba(255,255,255,.55), rgba(255,255,255,0) 60%),
+      linear-gradient(180deg,var(--bg) 0%,var(--bg2) 62%,var(--field) 62.2%,var(--field-dark) 100%);
+    min-height:100vh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  @media (prefers-color-scheme: dark){
+    body{background:
+      radial-gradient(1100px 520px at 50% -180px, rgba(120,190,255,.22), rgba(120,190,255,0) 60%),
+      linear-gradient(180deg,var(--bg) 0%,var(--bg2) 62%,var(--field) 62.2%,var(--field-dark) 100%);}
+  }
+  .wrap{max-width:1280px;margin:0 auto;padding:22px 22px 34px}
+
+  /* ---------- top bar ---------- */
+  .topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+  .headline{font-family:"Black Han Sans",sans-serif;font-size:clamp(30px,4.4vw,52px);line-height:1.05;letter-spacing:.01em;margin:0}
+  .headline .accent{color:var(--red)}
+  .subline{margin:6px 0 0;font-size:clamp(15px,1.6vw,19px);color:var(--muted);font-weight:500}
+  .top-actions{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+  .tool-btn{
+    display:inline-flex;align-items:center;gap:9px;
+    min-height:52px;padding:10px 20px;border-radius:999px;
+    border:2px solid var(--line);background:var(--panel);color:var(--ink);
+    font:inherit;font-size:17px;font-weight:800;cursor:pointer;
+    box-shadow:var(--btn-shadow);transition:transform .08s ease, box-shadow .08s ease;
+  }
+  .tool-btn:hover{transform:translateY(-1px)}
+  .tool-btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+  .tool-btn svg{width:22px;height:22px;flex:none}
+  .tool-btn[aria-pressed="false"]{color:var(--muted)}
+  .tool-btn .state{color:var(--green)}
+  .tool-btn[aria-pressed="false"] .state{color:var(--red)}
+
+  /* ---------- layout ---------- */
+  .layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+  .card{background:var(--panel);border:2px solid var(--line);border-radius:26px;box-shadow:var(--shadow);padding:26px 28px 28px}
+
+  /* ---------- mystery / status ---------- */
+  .status-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .status-label{font-size:16px;font-weight:900;letter-spacing:.06em;color:var(--muted)}
+  .chances{display:flex;align-items:center;gap:10px}
+  .chances .label{font-size:16px;font-weight:800;color:var(--muted)}
+  .dots{display:flex;gap:6px}
+  .dot{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--red);position:relative;flex:none}
+  .dot::before,.dot::after{content:"";position:absolute;top:1px;bottom:1px;width:5px;border-left:2px dashed var(--red);border-radius:50%}
+  .dot::before{left:1px}
+  .dot::after{right:1px;border-left:none;border-right:2px dashed var(--red)}
+  .dot.used{opacity:.22;filter:grayscale(.6)}
+  .remain-num{font-family:"Black Han Sans",sans-serif;font-size:26px;color:var(--red);min-width:52px}
+  .remain-num small{font-size:15px;color:var(--muted);font-family:"Noto Sans KR",sans-serif;font-weight:800}
+
+  .mystery{display:flex;justify-content:center;gap:18px;margin:20px 0 6px}
+  .mystery .ball{
+    width:clamp(84px,11vw,128px);height:clamp(84px,11vw,128px);border-radius:50%;
+    background:radial-gradient(circle at 32% 28%,#ffffff,#e8eef2 68%,#cfd9df);
+    border:3px solid #b9c8d2;position:relative;display:grid;place-items:center;
+    font-family:"Black Han Sans",sans-serif;font-size:clamp(44px,6vw,68px);color:var(--navy);
+    box-shadow:inset 0 -10px 18px rgba(16,52,84,.14),0 10px 22px rgba(16,52,84,.18);
+    transition:transform .35s ease;
+  }
+  .mystery .ball::before,.mystery .ball::after{
+    content:"";position:absolute;top:6%;bottom:6%;width:26%;
+    border-radius:50%;pointer-events:none;
+  }
+  .mystery .ball::before{left:4%;border-left:4px dashed var(--red)}
+  .mystery .ball::after{right:4%;border-right:4px dashed var(--red)}
+  .mystery.revealed .ball{transform:rotateY(360deg)}
+  .mystery .ball.win{background:radial-gradient(circle at 32% 28%,#fff7d6,#ffe58a 68%,#f5c542);border-color:var(--gold)}
+
+  .message{
+    text-align:center;min-height:64px;display:flex;flex-direction:column;justify-content:center;
+    margin:10px 0 4px;
+  }
+  .message .main{font-family:"Black Han Sans",sans-serif;font-size:clamp(28px,3.6vw,44px);line-height:1.15}
+  .message .main .s{color:var(--orange)}
+  .message .main .b{color:var(--green)}
+  .message .main .out{color:var(--muted)}
+  .message .main .win{color:var(--red)}
+  .message .hint{font-size:16px;color:var(--muted);font-weight:600;margin-top:4px}
+
+  /* ---------- input slots ---------- */
+  .slots{display:flex;justify-content:center;gap:16px;margin:16px 0 20px}
+  .slot{
+    width:clamp(76px,9.5vw,110px);height:clamp(92px,11.5vw,132px);border-radius:20px;
+    background:var(--slot);border:3px dashed var(--line);
+    display:grid;place-items:center;
+    font-family:"Black Han Sans",sans-serif;font-size:clamp(48px,6.5vw,76px);color:var(--navy);
+    transition:border-color .15s ease, background .15s ease, transform .12s ease;
+  }
+  @media (prefers-color-scheme: dark){.slot{color:#fff}}
+  .slot.filled{border-style:solid;border-color:var(--blue);background:var(--panel)}
+  .slot.next{border-color:var(--gold);animation:pulse 1.1s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+  .slots.shake{animation:shake .4s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(7px)}}
+
+  /* ---------- number pad ---------- */
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:560px;margin:0 auto}
+  .key{
+    min-height:clamp(64px,8.5vw,92px);border-radius:20px;border:2px solid var(--line);
+    background:var(--panel2);color:var(--ink);cursor:pointer;
+    font-family:"Black Han Sans",sans-serif;font-size:clamp(32px,4.4vw,48px);
+    box-shadow:var(--btn-shadow);transition:transform .07s ease, box-shadow .07s ease, opacity .15s ease;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .key:hover:not(:disabled){transform:translateY(-2px);border-color:var(--blue)}
+  .key:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+  .key:disabled{opacity:.28;cursor:default;box-shadow:none}
+  .key.used{text-decoration:line-through}
+  .key.erase{font-family:"Noto Sans KR",sans-serif;font-size:clamp(17px,2vw,21px);font-weight:900;color:var(--muted)}
+  .key.submit{
+    grid-column:span 2;background:var(--red);border-color:#b02a2a;color:#fff;
+    font-family:"Noto Sans KR",sans-serif;font-size:clamp(21px,2.6vw,28px);font-weight:900;letter-spacing:.02em;
+    box-shadow:0 6px 0 #8f1f1f;
+  }
+  .key.submit:hover:not(:disabled){border-color:#b02a2a;filter:brightness(1.06)}
+  .key.submit:disabled{opacity:.35}
+  .key.again{background:var(--green);border-color:#177a4b;color:#fff;box-shadow:0 6px 0 #0f5c37}
+  .keyboard-hint{text-align:center;color:var(--muted);font-size:15px;font-weight:600;margin:16px 0 0}
+
+  /* ---------- history ---------- */
+  .history-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .history-title{font-family:"Black Han Sans",sans-serif;font-size:clamp(24px,3vw,34px);margin:0}
+  .history-count{font-size:16px;font-weight:800;color:var(--muted)}
+  .rows{display:flex;flex-direction:column;gap:9px}
+  .row{
+    display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:14px;
+    padding:10px 16px;border-radius:16px;background:var(--panel2);border:2px solid transparent;
+    min-height:62px;
+  }
+  .row.empty{opacity:.45;border:2px dashed var(--line);background:transparent}
+  .row.latest{border-color:var(--gold);background:var(--panel);box-shadow:0 6px 18px rgba(245,185,33,.25)}
+  .row.win-row{border-color:var(--red)}
+  .round{font-size:17px;font-weight:900;color:var(--muted);white-space:nowrap}
+  .guess{display:flex;gap:8px}
+  .guess span{
+    width:46px;height:52px;border-radius:12px;display:grid;place-items:center;
+    background:var(--panel);border:2px solid var(--line);
+    font-family:"Black Han Sans",sans-serif;font-size:30px;color:var(--navy);
+  }
+  @media (prefers-color-scheme: dark){.guess span{color:#fff}}
+  .row.empty .guess span{background:transparent;color:var(--muted);font-size:22px}
+  .result{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+  .badge{
+    min-width:64px;text-align:center;padding:7px 12px;border-radius:999px;
+    font-size:18px;font-weight:900;color:#fff;white-space:nowrap;
+  }
+  .badge.s{background:var(--orange)}
+  .badge.b{background:var(--green)}
+  .badge.out{background:#8fa3b3}
+  .badge.zero{opacity:.35}
+  .row.empty .result{color:var(--muted);font-weight:700;font-size:15px}
+
+  .legend{margin-top:20px;border-top:2px solid var(--line);padding-top:16px;display:grid;gap:10px}
+  .legend div{display:flex;gap:12px;align-items:flex-start;font-size:16.5px;line-height:1.45}
+  .legend .badge{min-width:58px;font-size:16px;padding:5px 10px;margin-top:1px}
+  .legend b{font-weight:900}
+  .legend span{color:var(--muted);font-weight:600}
+
+  canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    .wrap{padding:16px 14px 28px}
+    .card{padding:20px 16px 22px;border-radius:22px}
+    .top-actions{margin-left:0}
+    .row{grid-template-columns:52px 1fr auto;gap:10px;padding:9px 12px}
+    .guess span{width:40px;height:46px;font-size:26px}
+    .badge{min-width:54px;font-size:16px;padding:6px 9px}
+    .keyboard-hint{display:none}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .slot.next{animation:none}
+    .mystery .ball{transition:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div class="wrap">
+
+  <div class="topbar">
+    <div>
+      <h1 class="headline">숫자 <span class="accent">야구</span></h1>
+      <p class="subline">컴퓨터가 정한 서로 다른 숫자 3개(1~9)를 <b>9번</b> 안에 맞혀 보세요.</p>
+    </div>
+    <div class="top-actions">
+      <button class="tool-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 켜기/끄기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"></path>
+          <g id="soundWaves"><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18 6a8.5 8.5 0 0 1 0 12"></path></g>
+          <g id="soundX" style="display:none"><path d="M15 9l6 6M21 9l-6 6"></path></g>
+        </svg>
+        소리 <span class="state" id="soundState">켜짐</span>
+      </button>
+      <button class="tool-btn" id="restartBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 3v6h-6"></path>
+        </svg>
+        다시 하기
+      </button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- game panel -->
+    <section class="card" aria-label="게임">
+      <div class="status-row">
+        <div class="status-label">컴퓨터의 숫자</div>
+        <div class="chances">
+          <span class="label">남은 기회</span>
+          <div class="dots" id="dots" aria-hidden="true"></div>
+          <span class="remain-num"><span id="remainNum">9</span><small> / 9</small></span>
+        </div>
+      </div>
+
+      <div class="mystery" id="mystery" aria-label="숨겨진 정답">
+        <div class="ball">?</div><div class="ball">?</div><div class="ball">?</div>
+      </div>
+
+      <div class="message" aria-live="polite">
+        <div class="main" id="msgMain">숫자 3개를 골라 보세요</div>
+        <div class="hint" id="msgHint">서로 다른 숫자만 쓸 수 있어요. 0은 없습니다.</div>
+      </div>
+
+      <div class="slots" id="slots" aria-label="내가 고른 숫자">
+        <div class="slot next"></div><div class="slot"></div><div class="slot"></div>
+      </div>
+
+      <div class="pad" id="pad" aria-label="숫자 입력판"></div>
+      <p class="keyboard-hint">키보드로도 입력할 수 있어요 — 숫자 키로 고르고, Enter로 제출, Backspace로 지우기</p>
+    </section>
+
+    <!-- history panel -->
+    <section class="card" aria-label="입력 기록">
+      <div class="history-head">
+        <h2 class="history-title">기록</h2>
+        <span class="history-count" id="historyCount">아직 입력이 없어요</span>
+      </div>
+      <div class="rows" id="rows"></div>
+
+      <div class="legend">
+        <div><span class="badge s">스트라이크</span><span><b>숫자와 자리</b>가 모두 맞은 개수</span></div>
+        <div><span class="badge b">볼</span><span>숫자는 맞지만 <b>자리가 다른</b> 개수</span></div>
+        <div><span class="badge out">아웃</span><span>맞은 숫자가 <b>하나도 없음</b></span></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var MAX_TRIES = 9;
+  var answer = [];
+  var current = [];
+  var history = [];
+  var gameOver = false;
+  var soundOn = true;
+  var audioCtx = null;
+
+  var padEl = document.getElementById('pad');
+  var slotsEl = document.getElementById('slots');
+  var slotEls = slotsEl.children;
+  var mysteryEl = document.getElementById('mystery');
+  var ballEls = mysteryEl.children;
+  var msgMain = document.getElementById('msgMain');
+  var msgHint = document.getElementById('msgHint');
+  var rowsEl = document.getElementById('rows');
+  var dotsEl = document.getElementById('dots');
+  var remainNum = document.getElementById('remainNum');
+  var historyCount = document.getElementById('historyCount');
+  var soundBtn = document.getElementById('soundBtn');
+  var soundState = document.getElementById('soundState');
+  var restartBtn = document.getElementById('restartBtn');
+
+  /* ---------- sound (WebAudio, no files needed) ---------- */
+  function ensureAudio(){
+    if(!audioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(AC) audioCtx = new AC();
+    }
+    if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(freq, start, dur, type, vol, slideTo){
+    if(!soundOn) return;
+    var ctx = ensureAudio(); if(!ctx) return;
+    var t = ctx.currentTime + start;
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = type || 'square';
+    osc.frequency.setValueAtTime(freq, t);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(t); osc.stop(t + dur + 0.05);
+  }
+  function noiseBurst(start, dur, vol, freq){
+    if(!soundOn) return;
+    var ctx = ensureAudio(); if(!ctx) return;
+    var t = ctx.currentTime + start;
+    var len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+    var buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+    var data = buffer.getChannelData(0);
+    for(var i=0;i<len;i++) data[i] = (Math.random()*2-1) * (1 - i/len);
+    var src = ctx.createBufferSource(); src.buffer = buffer;
+    var filter = ctx.createBiquadFilter(); filter.type='bandpass'; filter.frequency.value = freq || 1800; filter.Q.value = 0.9;
+    var gain = ctx.createGain();
+    gain.gain.setValueAtTime(vol || 0.25, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    src.start(t);
+  }
+  var sfx = {
+    pick:   function(){ tone(660, 0, 0.09, 'square', 0.07); },
+    erase:  function(){ tone(330, 0, 0.09, 'square', 0.06, 220); },
+    error:  function(){ tone(160, 0, 0.16, 'sawtooth', 0.08); tone(140, 0.12, 0.18, 'sawtooth', 0.08); },
+    // some digits hit: bat crack + rising ding, brighter with more hits
+    hit:    function(hits){
+      noiseBurst(0, 0.09, 0.32, 2400);
+      var base = [523, 659, 784];
+      for(var i=0;i<hits;i++) tone(base[i], 0.05 + i*0.11, 0.22, 'triangle', 0.16);
+    },
+    // nothing hit: low descending buzz
+    out:    function(){
+      tone(220, 0, 0.22, 'sawtooth', 0.09, 165);
+      tone(165, 0.18, 0.3, 'sawtooth', 0.09, 110);
+    },
+    win:    function(){
+      noiseBurst(0, 0.12, 0.35, 2600);
+      var notes = [523, 659, 784, 1047, 784, 1047];
+      for(var i=0;i<notes.length;i++){
+        tone(notes[i], 0.08 + i*0.14, 0.3, 'square', 0.11);
+        tone(notes[i]/2, 0.08 + i*0.14, 0.3, 'triangle', 0.1);
+      }
+      tone(1319, 0.08 + notes.length*0.14, 0.6, 'square', 0.12);
+    },
+    lose:   function(){
+      var notes = [392, 370, 349, 311];
+      for(var i=0;i<notes.length;i++) tone(notes[i], i*0.24, 0.34, 'triangle', 0.14);
+      tone(262, notes.length*0.24, 0.7, 'triangle', 0.14);
+    },
+    restart:function(){ tone(440,0,0.1,'square',0.07); tone(660,0.09,0.12,'square',0.07); }
+  };
+
+  /* ---------- build static UI ---------- */
+  var keyBtns = {};
+  for(var n=1;n<=9;n++){
+    (function(d){
+      var b = document.createElement('button');
+      b.type='button'; b.className='key'; b.textContent=d;
+      b.setAttribute('aria-label','숫자 '+d);
+      b.addEventListener('click', function(){ pick(d); });
+      padEl.appendChild(b);
+      keyBtns[d]=b;
+    })(n);
+  }
+  var eraseBtn = document.createElement('button');
+  eraseBtn.type='button'; eraseBtn.className='key erase'; eraseBtn.textContent='← 지우기';
+  eraseBtn.addEventListener('click', erase);
+  padEl.appendChild(eraseBtn);
+
+  var submitBtn = document.createElement('button');
+  submitBtn.type='button'; submitBtn.className='key submit'; submitBtn.textContent='제출하기';
+  submitBtn.addEventListener('click', submit);
+  padEl.appendChild(submitBtn);
+
+  for(var i=0;i<MAX_TRIES;i++){
+    var dot=document.createElement('span'); dot.className='dot'; dotsEl.appendChild(dot);
+  }
+
+  /* ---------- game logic ---------- */
+  function newAnswer(){
+    var pool=[1,2,3,4,5,6,7,8,9], out=[];
+    for(var i=0;i<3;i++){
+      var idx=Math.floor(Math.random()*pool.length);
+      out.push(pool.splice(idx,1)[0]);
+    }
+    return out;
+  }
+
+  function startGame(){
+    answer = newAnswer();
+    current = [];
+    history = [];
+    gameOver = false;
+    mysteryEl.classList.remove('revealed');
+    for(var i=0;i<3;i++){ ballEls[i].textContent='?'; ballEls[i].classList.remove('win'); }
+    submitBtn.textContent='제출하기';
+    submitBtn.classList.remove('again');
+    setMessage('숫자 3개를 골라 보세요','서로 다른 숫자만 쓸 수 있어요. 0은 없습니다.');
+    render();
+  }
+
+  function pick(d){
+    if(gameOver) return;
+    ensureAudio();
+    if(current.indexOf(d) !== -1 || current.length >= 3){ sfx.error(); shake(); return; }
+    current.push(d);
+    sfx.pick();
+    render();
+  }
+  function erase(){
+    if(gameOver || current.length===0) return;
+    ensureAudio();
+    current.pop();
+    sfx.erase();
+    render();
+  }
+  function shake(){
+    slotsEl.classList.remove('shake');
+    void slotsEl.offsetWidth;
+    slotsEl.classList.add('shake');
+  }
+
+  function submit(){
+    ensureAudio();
+    if(gameOver){ startGame(); sfx.restart(); return; }
+    if(current.length < 3){
+      sfx.error(); shake();
+      setMessage('숫자 3개를 모두 골라 주세요','지금 ' + current.length + '개 골랐어요.');
+      return;
+    }
+    var guess = current.slice();
+    var strikes=0, balls=0;
+    for(var i=0;i<3;i++){
+      if(guess[i]===answer[i]) strikes++;
+      else if(answer.indexOf(guess[i]) !== -1) balls++;
+    }
+    history.push({guess:guess, strikes:strikes, balls:balls});
+    current = [];
+
+    if(strikes===3){
+      gameOver=true;
+      reveal(true);
+      sfx.win();
+      confetti();
+      setMessage('<span class="win">홈런! 정답입니다</span>',
+        history.length + '번 만에 맞혔어요. 정답은 ' + answer.join(' · ') + ' 입니다.');
+      submitBtn.textContent='다시 하기';
+      submitBtn.classList.add('again');
+    } else if(history.length >= MAX_TRIES){
+      gameOver=true;
+      reveal(false);
+      sfx.lose();
+      setMessage('아쉽네요, 패배입니다',
+        '정답은 ' + answer.join(' · ') + ' 였어요. 다시 도전해 보세요.');
+      submitBtn.textContent='다시 하기';
+      submitBtn.classList.add('again');
+    } else if(strikes===0 && balls===0){
+      sfx.out();
+      setMessage('<span class="out">아웃!</span>',
+        '맞은 숫자가 하나도 없어요. 남은 기회 ' + (MAX_TRIES-history.length) + '번');
+    } else {
+      sfx.hit(strikes+balls);
+      setMessage('<span class="s">'+strikes+' 스트라이크</span> · <span class="b">'+balls+' 볼</span>',
+        '남은 기회 ' + (MAX_TRIES-history.length) + '번 — 기록을 보고 다음 숫자를 정해 보세요.');
+    }
+    render();
+  }
+
+  function reveal(won){
+    mysteryEl.classList.add('revealed');
+    for(var i=0;i<3;i++){
+      ballEls[i].textContent=answer[i];
+      if(won) ballEls[i].classList.add('win');
+    }
+  }
+  function setMessage(main, hint){
+    msgMain.innerHTML=main;
+    msgHint.textContent=hint||'';
+  }
+
+  /* ---------- rendering ---------- */
+  function render(){
+    // slots
+    for(var i=0;i<3;i++){
+      var s=slotEls[i];
+      s.textContent = current[i] !== undefined ? current[i] : '';
+      s.classList.toggle('filled', current[i] !== undefined);
+      s.classList.toggle('next', !gameOver && i===current.length);
+    }
+    // pad
+    for(var d=1;d<=9;d++){
+      var used = current.indexOf(d) !== -1;
+      keyBtns[d].disabled = gameOver || used || current.length>=3;
+      keyBtns[d].classList.toggle('used', used);
+    }
+    eraseBtn.disabled = gameOver || current.length===0;
+    submitBtn.disabled = false;
+    // chances
+    var remain = MAX_TRIES - history.length;
+    remainNum.textContent = remain;
+    for(var k=0;k<MAX_TRIES;k++){
+      dotsEl.children[k].classList.toggle('used', k >= remain);
+    }
+    historyCount.textContent = history.length===0
+      ? '아직 입력이 없어요'
+      : history.length + '번 입력했어요';
+    // history rows (always 9, empty ones dashed)
+    rowsEl.innerHTML='';
+    for(var r=0;r<MAX_TRIES;r++){
+      var row=document.createElement('div');
+      var h=history[r];
+      if(!h){
+        row.className='row empty';
+        row.innerHTML='<span class="round">'+(r+1)+'회</span>'+
+          '<span class="guess"><span>·</span><span>·</span><span>·</span></span>'+
+          '<span class="result">대기 중</span>';
+      } else {
+        var isLatest = r===history.length-1;
+        row.className='row'+(isLatest?' latest':'')+(h.strikes===3?' win-row':'');
+        var resultHtml;
+        if(h.strikes===0 && h.balls===0){
+          resultHtml='<span class="badge out">아웃</span>';
+        } else {
+          resultHtml='<span class="badge s'+(h.strikes===0?' zero':'')+'">'+h.strikes+' S</span>'+
+                     '<span class="badge b'+(h.balls===0?' zero':'')+'">'+h.balls+' B</span>';
+        }
+        row.innerHTML='<span class="round">'+(r+1)+'회</span>'+
+          '<span class="guess"><span>'+h.guess[0]+'</span><span>'+h.guess[1]+'</span><span>'+h.guess[2]+'</span></span>'+
+          '<span class="result">'+resultHtml+'</span>';
+      }
+      rowsEl.appendChild(row);
+    }
+  }
+
+  /* ---------- confetti ---------- */
+  var canvas=document.getElementById('confetti');
+  var ctx2=canvas.getContext('2d');
+  var pieces=[], rafId=null;
+  function confetti(){
+    if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    canvas.width=window.innerWidth; canvas.height=window.innerHeight;
+    var colors=['#d93b3b','#f5b921','#1f9d63','#2276c9','#f07d1a','#ffffff'];
+    pieces=[];
+    for(var i=0;i<160;i++){
+      pieces.push({
+        x:Math.random()*canvas.width,
+        y:-20-Math.random()*canvas.height*0.35,
+        w:7+Math.random()*8, h:10+Math.random()*10,
+        vy:2.4+Math.random()*3.2, vx:-1.6+Math.random()*3.2,
+        rot:Math.random()*Math.PI, vr:-0.12+Math.random()*0.24,
+        color:colors[i%colors.length]
+      });
+    }
+    var start=performance.now();
+    if(rafId) cancelAnimationFrame(rafId);
+    (function frame(now){
+      ctx2.clearRect(0,0,canvas.width,canvas.height);
+      var alive=false;
+      pieces.forEach(function(p){
+        p.y+=p.vy; p.x+=p.vx; p.rot+=p.vr;
+        if(p.y<canvas.height+30) alive=true;
+        ctx2.save(); ctx2.translate(p.x,p.y); ctx2.rotate(p.rot);
+        ctx2.fillStyle=p.color; ctx2.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+        ctx2.restore();
+      });
+      if(alive && now-start<4200) rafId=requestAnimationFrame(frame);
+      else ctx2.clearRect(0,0,canvas.width,canvas.height);
+    })(start);
+  }
+
+  /* ---------- controls ---------- */
+  soundBtn.addEventListener('click', function(){
+    soundOn=!soundOn;
+    soundBtn.setAttribute('aria-pressed', String(soundOn));
+    soundState.textContent = soundOn ? '켜짐' : '꺼짐';
+    document.getElementById('soundWaves').style.display = soundOn ? '' : 'none';
+    document.getElementById('soundX').style.display = soundOn ? 'none' : '';
+    if(soundOn){ ensureAudio(); sfx.pick(); }
+  });
+  restartBtn.addEventListener('click', function(){
+    ensureAudio(); startGame(); sfx.restart();
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.metaKey||e.ctrlKey||e.altKey) return;
+    if(e.key>='1' && e.key<='9'){ pick(parseInt(e.key,10)); }
+    else if(e.key==='Backspace'){ e.preventDefault(); erase(); }
+    else if(e.key==='Enter'){ e.preventDefault(); submit(); }
+  });
+
+  startGame();
+})();
+</script>
+</body>
+</html>
